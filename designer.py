@@ -7,11 +7,13 @@ from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 from pydantic import BaseModel
 
 STORY = """US-01: As a customer, I want to track my parcel.
-AC1: A number of exactly 10 digits that exists returns 200 and the parcel status.
-AC2: Anything that is not exactly 10 digits returns error 400.
-AC3: A 10-digit number that does not exist returns error 404.
+AC1: A valid number that exists returns 200 and the parcel status.
+AC2: An invalid number returns error 400.
+AC3: A valid number that does not exist returns error 404.
 
 Rules:
+- A valid number has exactly 10 digits (0 to 9 only), and they are not all the same.
+- Example: 1111111111 is invalid. 1234567890 is valid.
 - Leading zeros are allowed and must be kept.
 - Letters, spaces and dashes are refused with 400, never removed.
 - Statuses: registered, in_transit, delivered, cancelled.
@@ -20,6 +22,7 @@ Rules:
 API: GET /parcels/{number}
 Success body: {"number": "1234567890", "status": "registered"}
 Errors: only the status code is checked, not the message.
+Test data: the app starts with fixed parcels, including one in each status.
 Out of scope: login, user interface, empty number."""
 
 PROMPT = """You are a QA engineer. Design test cases for the story you receive.
