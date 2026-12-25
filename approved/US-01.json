@@ -1,0 +1,222 @@
+{
+  "story": "US-01",
+  "source": "evidence/designer-20261225-144756.json",
+  "test_data": {
+    "existing": {
+      "1234567890": "registered",
+      "1234567891": "in_transit",
+      "1234567892": "delivered",
+      "1234567893": "cancelled",
+      "0012345678": "registered"
+    },
+    "not_existing": [
+      "9876543210",
+      "1111111112",
+      "0000000001"
+    ]
+  },
+  "rejected": {
+    "TC-11": "Same partition as TC-09",
+    "TC-18": "Same partition as TC-12"
+  },
+  "cases": [
+    {
+      "id": "TC-01",
+      "criterion": "AC1",
+      "technique": "Equivalence partitioning (status: registered)",
+      "steps": [
+        "Take from the fixed test data the number of the parcel with status registered",
+        "Send GET /parcels/{number}"
+      ],
+      "expected": "Status 200. Body: number is a string equal to the requested number, status is \"registered\"."
+    },
+    {
+      "id": "TC-02",
+      "criterion": "AC1",
+      "technique": "Equivalence partitioning (status: in_transit)",
+      "steps": [
+        "Take from the fixed test data the number of the parcel with status in_transit",
+        "Send GET /parcels/{number}"
+      ],
+      "expected": "Status 200. Body: number is a string equal to the requested number, status is \"in_transit\"."
+    },
+    {
+      "id": "TC-03",
+      "criterion": "AC1",
+      "technique": "Equivalence partitioning (status: delivered)",
+      "steps": [
+        "Take from the fixed test data the number of the parcel with status delivered",
+        "Send GET /parcels/{number}"
+      ],
+      "expected": "Status 200. Body: number is a string equal to the requested number, status is \"delivered\"."
+    },
+    {
+      "id": "TC-04",
+      "criterion": "AC1",
+      "technique": "Equivalence partitioning (status: cancelled)",
+      "steps": [
+        "Take from the fixed test data the number of the parcel with status cancelled",
+        "Send GET /parcels/{number}"
+      ],
+      "expected": "Status 200, not 404. Body: number is a string equal to the requested number, status is \"cancelled\"."
+    },
+    {
+      "id": "TC-05",
+      "criterion": "AC1",
+      "technique": "Equivalence partitioning (existing number with leading zero)",
+      "steps": [
+        "Precondition: the fixed test data contains a parcel whose number starts with 0 (see questions)",
+        "Send GET /parcels/{number} with that number, including its leading zero"
+      ],
+      "expected": "Status 200. Body: number is a 10-character string with the leading zero kept, status is the one defined in the test data."
+    },
+    {
+      "id": "TC-06",
+      "criterion": "AC2",
+      "technique": "Boundary value (length 9, just below 10)",
+      "steps": [
+        "Send GET /parcels/123456789"
+      ],
+      "expected": "Status 400."
+    },
+    {
+      "id": "TC-07",
+      "criterion": "AC2",
+      "technique": "Boundary value (length 11, just above 10)",
+      "steps": [
+        "Send GET /parcels/12345678901"
+      ],
+      "expected": "Status 400."
+    },
+    {
+      "id": "TC-08",
+      "criterion": "AC2",
+      "technique": "Boundary value (length 1, shortest non-empty number)",
+      "steps": [
+        "Send GET /parcels/1"
+      ],
+      "expected": "Status 400."
+    },
+    {
+      "id": "TC-09",
+      "criterion": "AC2",
+      "technique": "Equivalence partitioning (10 identical digits)",
+      "steps": [
+        "Send GET /parcels/1111111111"
+      ],
+      "expected": "Status 400."
+    },
+    {
+      "id": "TC-10",
+      "criterion": "AC2",
+      "technique": "Boundary value (identical digits, lowest digit 0)",
+      "steps": [
+        "Send GET /parcels/0000000000"
+      ],
+      "expected": "Status 400."
+    },
+    {
+      "id": "TC-12",
+      "criterion": "AC2",
+      "technique": "Equivalence partitioning (letter, total length 10)",
+      "steps": [
+        "Send GET /parcels/12345A7890"
+      ],
+      "expected": "Status 400."
+    },
+    {
+      "id": "TC-13",
+      "criterion": "AC2",
+      "technique": "Equivalence partitioning (letter added to an existing number)",
+      "steps": [
+        "Take the number of an existing parcel from the fixed test data",
+        "Append the letter A to it",
+        "Send GET /parcels/{number}A"
+      ],
+      "expected": "Status 400, not 200: the letter is not removed."
+    },
+    {
+      "id": "TC-14",
+      "criterion": "AC2",
+      "technique": "Equivalence partitioning (space inside an existing number)",
+      "steps": [
+        "Take the number of an existing parcel from the fixed test data",
+        "Insert a URL-encoded space (%20) after the 5th digit",
+        "Send GET /parcels/{first 5 digits}%20{last 5 digits}"
+      ],
+      "expected": "Status 400, not 200: the space is not removed."
+    },
+    {
+      "id": "TC-15",
+      "criterion": "AC2",
+      "technique": "Equivalence partitioning (leading space before an existing number)",
+      "steps": [
+        "Take the number of an existing parcel from the fixed test data",
+        "Send GET /parcels/%20{number}"
+      ],
+      "expected": "Status 400, not 200: the space is not trimmed."
+    },
+    {
+      "id": "TC-16",
+      "criterion": "AC2",
+      "technique": "Equivalence partitioning (trailing space after an existing number)",
+      "steps": [
+        "Take the number of an existing parcel from the fixed test data",
+        "Send GET /parcels/{number}%20"
+      ],
+      "expected": "Status 400, not 200: the space is not trimmed."
+    },
+    {
+      "id": "TC-17",
+      "criterion": "AC2",
+      "technique": "Equivalence partitioning (dash inside an existing number)",
+      "steps": [
+        "Take the number of an existing parcel from the fixed test data",
+        "Insert a dash after the 5th digit",
+        "Send GET /parcels/{first 5 digits}-{last 5 digits}"
+      ],
+      "expected": "Status 400, not 200: the dash is not removed."
+    },
+    {
+      "id": "TC-19",
+      "criterion": "AC2",
+      "technique": "Equivalence partitioning (Unicode digits outside 0 to 9)",
+      "steps": [
+        "Build the 10-character number ١٢٣٤٥٦٧٨٩٠ (Arabic-Indic digits) and URL-encode it as UTF-8",
+        "Send GET /parcels/%D9%A1%D9%A2%D9%A3%D9%A4%D9%A5%D9%A6%D9%A7%D9%A8%D9%A9%D9%A0"
+      ],
+      "expected": "Status 400: only digits 0 to 9 are allowed."
+    },
+    {
+      "id": "TC-20",
+      "criterion": "AC3",
+      "technique": "Equivalence partitioning (valid number, not existing)",
+      "steps": [
+        "Choose a number with 10 digits, not all the same and with no leading zero, for example 9876543210",
+        "Check that it is absent from the fixed test data; otherwise choose another",
+        "Send GET /parcels/{number}"
+      ],
+      "expected": "Status 404."
+    },
+    {
+      "id": "TC-21",
+      "criterion": "AC3",
+      "technique": "Boundary value (only one digit differs from an all-identical number)",
+      "steps": [
+        "Check that 1111111112 is absent from the fixed test data; otherwise choose another number with nine identical digits and one different digit",
+        "Send GET /parcels/1111111112"
+      ],
+      "expected": "Status 404, not 400: the number is valid."
+    },
+    {
+      "id": "TC-22",
+      "criterion": "AC3",
+      "technique": "Boundary value (lowest valid number, leading zeros)",
+      "steps": [
+        "Check that 0000000001 is absent from the fixed test data; otherwise choose another absent number with leading zeros",
+        "Send GET /parcels/0000000001"
+      ],
+      "expected": "Status 404, not 400: the leading zeros are kept and the number is valid."
+    }
+  ]
+}
