@@ -1,4 +1,3 @@
-"""Step 2: you read every test case and keep or reject it. No AI here."""
 from project import APPROVED_FILE, STORY_ID, latest_evidence, save, to_json
 
 
@@ -6,7 +5,7 @@ def main():
     source, run = latest_evidence("designer")
     cases = run["output"]["cases"]
     print(f"{len(cases)} cases for {STORY_ID}, from {source.name}")
-    print("Press Enter to keep a case, or type why you reject it.\n")
+    print("Type y to keep a case, or n to reject it.\n")
 
     kept, rejected, added = [], {}, []
     for case in cases:
@@ -15,11 +14,13 @@ def main():
             print(f"   {number}. {step}")
         print(f"   Expected: {case['expected']}")
         print(f"   Status codes: {case['expected_statuses']}")
-        reason = input("   Keep? ").strip()
-        if reason:
-            rejected[case["id"]] = reason
-        else:
+        reply = input("   Keep? (y/n) ").strip().lower()
+        while reply not in ("y", "yes", "n", "no"):
+            reply = input("   Please type y or n: ").strip().lower()
+        if reply in ("y", "yes"):
             kept.append(case)
+        else:
+            rejected[case["id"]] = input("   Why? ").strip() or "No reason given"
         print()
 
     while True:
