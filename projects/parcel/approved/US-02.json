@@ -2,44 +2,368 @@
   "story": "US-02",
   "source": "US-02-designer-20261225-160741.json",
   "rejected": {
-    "TC-01": "y",
-    "TC-02": "yes",
-    "TC-03": "yes",
-    "TC-04": "yes",
-    "TC-05": "yes",
-    "TC-06": "yes",
-    "TC-07": "yes",
-    "TC-08": "y",
-    "TC-09": "y",
-    "TC-10": "y",
-    "TC-11": "y",
-    "TC-12": "y",
-    "TC-13": "y",
-    "TC-14": "no",
-    "TC-15": "yes",
-    "TC-16": "yes",
-    "TC-17": "yes",
-    "TC-18": "no",
-    "TC-19": "yes",
-    "TC-20": "yes",
-    "TC-21": "yes",
-    "TC-22": "yes",
-    "TC-23": "no",
-    "TC-24": "no",
-    "TC-25": "no",
-    "TC-26": "yes",
-    "TC-27": "no",
-    "TC-28": "yes",
-    "TC-29": "yes",
-    "TC-30": "yes",
-    "TC-31": "yes",
-    "TC-32": "yes",
-    "TC-33": "yes",
-    "TC-34": "yes",
-    "TC-35": "yes",
-    "TC-36": "no",
-    "TC-37": "no"
+    "TC-14": "same as TC-13",
+    "TC-18": "same as TC-17",
+    "TC-23": "same as TC-20",
+    "TC-24": "same as TC-20",
+    "TC-25": "same as TC-20",
+    "TC-27": "same as TC-28",
+    "TC-35": "same as TC-35",
+    "TC-37": "same as TC-19"
   },
   "added": [],
-  "cases": []
+  "cases": [
+    {
+      "id": "TC-01",
+      "criterion": "AC1",
+      "technique": "Equivalence partitioning: valid recipient and decimal weight",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": 2.5}"
+      ],
+      "expected": "201. The body has a number and the status \"registered\". The number is a string matching ^[0-9]{10}$ exactly (ASCII digits only, no spaces or invisible characters), and its digits are not all the same.",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-02",
+      "criterion": "AC1",
+      "technique": "State transition: create then track",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": 2.5}",
+        "GET /parcels/{number}, where {number} is the number returned by step 1, immediately after step 1"
+      ],
+      "expected": "Step 1 answers 201 with a new number. Step 2 answers 200 with the same number and the status \"registered\".",
+      "expected_statuses": [
+        201,
+        200
+      ]
+    },
+    {
+      "id": "TC-03",
+      "criterion": "AC1",
+      "technique": "Uniqueness: identical requests",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": 2.5}",
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": 2.5}"
+      ],
+      "expected": "Both answer 201 with the status \"registered\". The two numbers differ from each other, and neither is 1234567890, 1234567891, 1234567892, 1234567893 or 0012345678.",
+      "expected_statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "id": "TC-04",
+      "criterion": "AC1",
+      "technique": "Boundary value: recipient of 1 character (minimum)",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"S\", \"weight\": 2.5}"
+      ],
+      "expected": "201 with a new 10-digit number and the status \"registered\".",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-05",
+      "criterion": "AC1",
+      "technique": "Boundary value: recipient of 100 characters (maximum), ABCDEFGHIJ repeated 10 times",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"ABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJ\", \"weight\": 2.5}"
+      ],
+      "expected": "201 with a new 10-digit number and the status \"registered\".",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-06",
+      "criterion": "AC1",
+      "technique": "Unusual characters: accent, apostrophe and hyphen",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Zoë O'Neil-Núñez\", \"weight\": 2.5}"
+      ],
+      "expected": "201 with a new 10-digit number and the status \"registered\".",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-07",
+      "criterion": "AC1",
+      "technique": "Unusual characters: non-Latin, right-to-left script",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"سارة\", \"weight\": 2.5}"
+      ],
+      "expected": "201 with a new 10-digit number and the status \"registered\".",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-08",
+      "criterion": "AC1",
+      "technique": "Unusual characters: emoji (the JSON escapes are one emoji, U+1F600)",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara \\ud83d\\ude00\", \"weight\": 2.5}"
+      ],
+      "expected": "201 with a new 10-digit number and the status \"registered\". The story does not restrict which characters are allowed.",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-09",
+      "criterion": "AC1",
+      "technique": "Invisible characters: zero-width space inside a visible name",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sa\\u200bra\", \"weight\": 2.5}"
+      ],
+      "expected": "201 with a new 10-digit number and the status \"registered\". The recipient is not empty and is within 100 characters.",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-10",
+      "criterion": "AC1",
+      "technique": "Equivalence partitioning: spaces around a visible name",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"  Sara  \", \"weight\": 2.5}"
+      ],
+      "expected": "201 with a new 10-digit number and the status \"registered\". The recipient is not only spaces.",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-11",
+      "criterion": "AC2",
+      "technique": "Boundary value: weight exactly 0",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": 0}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-12",
+      "criterion": "AC2",
+      "technique": "Boundary value: just above 0",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": 0.001}"
+      ],
+      "expected": "201 with a new 10-digit number and the status \"registered\". The weight is not rounded down to 0.",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-13",
+      "criterion": "AC2",
+      "technique": "Boundary value: just below 0",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": -0.001}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-15",
+      "criterion": "AC2",
+      "technique": "Boundary value: just below 30",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": 29.999}"
+      ],
+      "expected": "201 with a new 10-digit number and the status \"registered\".",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-16",
+      "criterion": "AC2",
+      "technique": "Boundary value: exactly 30 (maximum, integer)",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": 30}"
+      ],
+      "expected": "201 with a new 10-digit number and the status \"registered\".",
+      "expected_statuses": [
+        201
+      ]
+    },
+    {
+      "id": "TC-17",
+      "criterion": "AC2",
+      "technique": "Boundary value: just above 30",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": 30.001}"
+      ],
+      "expected": "Error 400. The weight is not rounded down to 30.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-19",
+      "criterion": "AC2",
+      "technique": "Equivalence partitioning: weight missing",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\"}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-20",
+      "criterion": "AC2",
+      "technique": "Wrong type: text",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": \"5\"}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-21",
+      "criterion": "AC2",
+      "technique": "Wrong type: null",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": null}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-22",
+      "criterion": "AC2",
+      "technique": "Wrong type: boolean, which some languages treat as 1",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"Sara\", \"weight\": true}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-26",
+      "criterion": "AC3",
+      "technique": "Boundary value: recipient of 0 characters",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"\", \"weight\": 2.5}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-28",
+      "criterion": "AC3",
+      "technique": "Equivalence partitioning: several spaces only",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"     \", \"weight\": 2.5}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-29",
+      "criterion": "AC3",
+      "technique": "Invisible characters: tab and line break only",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"\\t\\n\", \"weight\": 2.5}"
+      ],
+      "expected": "Error 400. Assumption to confirm: all whitespace counts as spaces (see questions).",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-30",
+      "criterion": "AC3",
+      "technique": "Invisible characters: non-breaking space only",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"\\u00a0\", \"weight\": 2.5}"
+      ],
+      "expected": "Error 400. Assumption to confirm: a non-breaking space counts as a space (see questions).",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-31",
+      "criterion": "AC3",
+      "technique": "Invisible characters: zero-width space only",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"\\u200b\", \"weight\": 2.5}"
+      ],
+      "expected": "Error 400. Assumption to confirm: a recipient with no visible character counts as empty (see questions).",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-32",
+      "criterion": "AC3",
+      "technique": "Boundary value: recipient of 101 characters, ABCDEFGHIJ repeated 10 times plus K (linked to AC3 as the closest recipient criterion)",
+      "steps": [
+        "POST /parcels with body {\"recipient\": \"ABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJK\", \"weight\": 2.5}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-33",
+      "criterion": "AC3",
+      "technique": "Equivalence partitioning: recipient missing",
+      "steps": [
+        "POST /parcels with body {\"weight\": 2.5}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-34",
+      "criterion": "AC3",
+      "technique": "Wrong type: null",
+      "steps": [
+        "POST /parcels with body {\"recipient\": null, \"weight\": 2.5}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    },
+    {
+      "id": "TC-36",
+      "criterion": "AC3",
+      "technique": "Wrong type: array containing a valid name",
+      "steps": [
+        "POST /parcels with body {\"recipient\": [\"Sara\"], \"weight\": 2.5}"
+      ],
+      "expected": "Error 400.",
+      "expected_statuses": [
+        400
+      ]
+    }
+  ]
 }
