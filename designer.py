@@ -1,34 +1,23 @@
-import json
-from datetime import datetime
-from pathlib import Path
+"""Step 1: reads a user story and proposes test cases."""
+import re
 
 import anyio
-from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 from pydantic import BaseModel
 
-STORY = """US-01: As a customer, I want to track my parcel.
-AC1: A valid number that exists returns 200 and the parcel status.
-AC2: An invalid number returns error 400.
-AC3: A valid number that does not exist returns error 404.
+from llm import ask
+from project import API, STORY, STORY_ID, TEST_DATA, save_evidence, to_json
 
-Rules:
-- A valid number has exactly 10 digits (0 to 9 only), and they are not all the same.
-- Example: 1111111111 is invalid. 1234567890 is valid.
-- Leading zeros are allowed and must be kept.
-- Letters, spaces and dashes are refused with 400, never removed.
-- Statuses: registered, in_transit, delivered, cancelled.
-- A cancelled parcel is still found and returns "cancelled".
+PROMPT = """You are a QA engineer. Design test cases for the user story you receive.
 
-API: GET /parcels/{number}
-Success body: {"number": "1234567890", "status": "registered"}
-Errors: only the status code is checked, not the message.
-Test data: the app starts with fixed parcels, including one in each status.
-Out of scope: login, user interface, empty number."""
-
-PROMPT = """You are a QA engineer. Design test cases for the story you receive.
-Use equivalence partitioning and boundary values.
-Link each case to exactly one acceptance criterion.
-Do not invent requirements. If something is unclear, put it in questions."""
+- Use equivalence partitioning and boundary values.
+- Link each case to exactly one acceptance criterion, written like AC1.
+- For every rule about text or format, also try invisible and unusual characters.
+- Write exact values in the steps: the method, the address and the full body.
+  Never write "a valid number" or "an existing item": take a real one from the test data.
+- If a case changes data, make it create its own data first when the API allows it.
+- expected: what the app must answer.
+- expected_statuses: the status code of each request in the steps, in order.
+- Do not invent requirements. If something is unclear, put it in questions."""
 
 
 class TestCase(BaseModel):
@@ -37,6 +26,7 @@ class TestCase(BaseModel):
     technique: str
     steps: list[str]
     expected: str
+    expected_statuses: list[int]
 
 
 class Suite(BaseModel):
@@ -45,31 +35,21 @@ class Suite(BaseModel):
 
 
 async def main():
-    options = ClaudeAgentOptions(
-        tools=[],  # no file or shell access
-        system_prompt=PROMPT,
-        output_format={"type": "json_schema", "schema": Suite.model_json_schema()},
-    )
-    result = None
-    async for message in query(prompt=STORY, options=options):
-        if isinstance(message, ResultMessage):
-            result = message
+    question = f"Story:\n{STORY}\n\nAPI:\n{API}\n\nTest data:\n{to_json(TEST_DATA)}"
+    print(f"Designing test cases for {STORY_ID}...")
+    suite = Suite(**await ask(PROMPT, question, Suite.model_json_schema()))
 
-    if result is None or not result.structured_output:
-        raise SystemExit(f"No test cases returned: {result}")
+    for number, case in enumerate(suite.cases, 1):
+        case.id = f"TC-{number:02d}"
+        print(f"{case.id} [{case.criterion}] {case.technique} -> {case.expected_statuses}")
+    for text in suite.questions:
+        print("Question:", text)
 
-    suite = Suite(**result.structured_output)
-    for case in suite.cases:
-        print(f"{case.id} [{case.criterion}] {case.technique}: {case.expected}")
-    for question in suite.questions:
-        print("Question:", question)
+    covered = {case.criterion for case in suite.cases}
+    for criterion in sorted(set(re.findall(r"\bAC\d+", STORY)) - covered):
+        print("WARNING: no test case for", criterion)
 
-    folder = Path("evidence")
-    folder.mkdir(exist_ok=True)
-    file = folder / f"designer-{datetime.now():%Y%m%d-%H%M%S}.json"
-    record = {"prompt": PROMPT, "story": STORY, "output": suite.model_dump()}
-    file.write_text(json.dumps(record, indent=2), encoding="utf-8")
-    print("Saved to", file)
+    save_evidence("designer", {"prompt": PROMPT, "question": question, "output": suite.model_dump()})
 
 
 if __name__ == "__main__":

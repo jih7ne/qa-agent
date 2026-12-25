@@ -1,46 +1,57 @@
-import json
-from pathlib import Path
+"""Step 2: you read every test case and keep or reject it. No AI here."""
+from project import APPROVED_FILE, STORY_ID, latest_evidence, save, to_json
 
-STORY_ID = "US-01"
-SOURCE = "evidence/designer-20261225-144756.json"
 
-# case ID -> why you reject it
-REJECTED = {
-    "TC-11": "Same partition as TC-09",
-    "TC-18": "Same partition as TC-12",
-}
+def main():
+    source, run = latest_evidence("designer")
+    cases = run["output"]["cases"]
+    print(f"{len(cases)} cases for {STORY_ID}, from {source.name}")
+    print("Press Enter to keep a case, or type why you reject it.\n")
 
-# cases the agent missed
-ADDED = []
+    kept, rejected, added = [], {}, []
+    for case in cases:
+        print(f"{case['id']} [{case['criterion']}] {case['technique']}")
+        for number, step in enumerate(case["steps"], 1):
+            print(f"   {number}. {step}")
+        print(f"   Expected: {case['expected']}")
+        print(f"   Status codes: {case['expected_statuses']}")
+        reason = input("   Keep? ").strip()
+        if reason:
+            rejected[case["id"]] = reason
+        else:
+            kept.append(case)
+        print()
 
-# parcels the app starts with
-TEST_DATA = {
-    "existing": {
-        "1234567890": "registered",
-        "1234567891": "in_transit",
-        "1234567892": "delivered",
-        "1234567893": "cancelled",
-        "0012345678": "registered",
-    },
-    "not_existing": ["9876543210", "1111111112", "0000000001"],
-}
+    while True:
+        criterion = input("Add a missing case? Type its criterion (AC1...), or Enter to finish: ").strip()
+        if not criterion:
+            break
+        steps = input("   Steps, separated by ; : ")
+        expected = input("   Expected result: ").strip()
+        codes = input("   Status codes in order, such as 201 200: ").split()
+        if not steps.strip() or not codes or not all(code.isdigit() for code in codes):
+            print("   Not added: steps and status codes are needed.")
+            continue
+        case = {
+            "id": f"TC-{len(cases) + len(added) + 1:02d}",
+            "criterion": criterion.upper(),
+            "technique": "Added by a human",
+            "steps": [step.strip() for step in steps.split(";") if step.strip()],
+            "expected": expected,
+            "expected_statuses": [int(code) for code in codes],
+        }
+        added.append(case)
 
-cases = json.loads(Path(SOURCE).read_text(encoding="utf-8"))["output"]["cases"]
-unknown = set(REJECTED) - {case["id"] for case in cases}
-if unknown:
-    raise SystemExit(f"These IDs are not in {SOURCE}: {sorted(unknown)}")
+    record = {
+        "story": STORY_ID,
+        "source": source.name,
+        "rejected": rejected,
+        "added": [case["id"] for case in added],
+        "cases": kept + added,
+    }
+    print(f"\n{len(kept)} approved, {len(rejected)} rejected, {len(added)} added")
+    save(APPROVED_FILE, to_json(record))
 
-approved = [case for case in cases if case["id"] not in REJECTED] + ADDED
-record = {
-    "story": STORY_ID,
-    "source": SOURCE,
-    "test_data": TEST_DATA,
-    "rejected": REJECTED,
-    "cases": approved,
-}
 
-folder = Path("approved")
-folder.mkdir(exist_ok=True)
-file = folder / f"{STORY_ID}.json"
-file.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
-print(f"{len(approved)} approved, {len(REJECTED)} rejected, {len(ADDED)} added. Saved to {file}")
+if __name__ == "__main__":
+    main()

@@ -1,15 +1,22 @@
-import json
-from datetime import datetime
-from pathlib import Path
+"""Step 3: the agent writes the tests, runs them and repairs its own mistakes."""
 from typing import Literal
 
 import anyio
 from pydantic import BaseModel
 
 from llm import ask
+from project import (
+    API,
+    BASE_URL,
+    STORY,
+    STORY_ID,
+    TEST_DATA,
+    TEST_FILE,
+    load_approved_cases,
+    save_evidence,
+    to_json,
+)
 from tools import TOOL_NAMES, make_server, run_pytest
-from writer import API, STORY_ID
-from writer import PROMPT as WRITING_RULES
 
 PROMPT = f"""You are a QA agent. Your goal is a pytest file that correctly automates the approved test cases.
 You have two tools: run_tests and write_tests.
@@ -25,7 +32,14 @@ Never change an expected result or remove a check to make a test pass.
 In your report, list only the failures that remain at the end.
 
 Rules for the test file:
-{WRITING_RULES}"""
+- Exactly one test function per approved case, named test_tc_01_short_description.
+- Never add, skip, merge or change a case.
+- Use httpx. Read the address once: os.environ.get("BASE_URL", "{BASE_URL}").
+- Encode values that go in the address with urllib.parse.quote(value, safe="").
+- Inside the test function, check every request with: assert response.status_code == 200
+- Also check the parts of the body that the expected result mentions.
+- Import only os, json, urllib, httpx and pytest.
+- No loops, no parametrize, no try/except, no skip."""
 
 
 class Failure(BaseModel):
@@ -41,24 +55,20 @@ class Report(BaseModel):
 
 
 async def main():
-    approved = json.loads(Path(f"approved/{STORY_ID}.json").read_text(encoding="utf-8"))
-    cases = approved["cases"]
-    file = Path("tests_generated") / f"test_{STORY_ID.lower().replace('-', '_')}.py"
-    current = file.read_text(encoding="utf-8") if file.exists() else "none"
-    material = {"test_data": approved["test_data"], "cases": cases}
+    cases = load_approved_cases()
+    current = TEST_FILE.read_text(encoding="utf-8") if TEST_FILE.exists() else "none"
     question = (
-        f"API:\n{API}\n\nApproved cases:\n{json.dumps(material, indent=2, ensure_ascii=False)}"
-        f"\n\nCurrent test file:\n{current}"
+        f"Story:\n{STORY}\n\nAPI:\n{API}\n\nTest data:\n{to_json(TEST_DATA)}"
+        f"\n\nApproved cases:\n{to_json(cases)}\n\nCurrent test file:\n{current}"
     )
 
-    print(f"Agent working on {STORY_ID}...")
+    print(f"Agent working on {STORY_ID}, {len(cases)} approved cases...")
     log = []
-    server = make_server(file, cases, log)
-    answer = await ask(PROMPT, question, Report.model_json_schema(), server, TOOL_NAMES)
+    answer = await ask(PROMPT, question, Report.model_json_schema(), make_server(cases, log), TOOL_NAMES)
     report = Report(**answer)
 
     # never trust the agent's own word: run the tests once more ourselves
-    final = run_pytest(file) if file.exists() else "no test file"
+    final = run_pytest()
     print("\nFinal check:", final.strip().splitlines()[-1])
     print("Agent says:", report.summary)
     for repair in report.repairs:
@@ -66,18 +76,16 @@ async def main():
     for failure in report.remaining_failures:
         print(f"{failure.cause}: {failure.test}: {failure.reason}")
 
-    evidence = Path("evidence")
-    evidence.mkdir(exist_ok=True)
-    path = evidence / f"loop-{datetime.now():%Y%m%d-%H%M%S}.json"
-    record = {
-        "prompt": PROMPT,
-        "question": question,
-        "steps": log,
-        "report": report.model_dump(),
-        "final_check": final,
-    }
-    path.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
-    print("Saved to", path)
+    save_evidence(
+        "loop",
+        {
+            "prompt": PROMPT,
+            "question": question,
+            "steps": log,
+            "report": report.model_dump(),
+            "final_check": final,
+        },
+    )
 
 
 if __name__ == "__main__":
