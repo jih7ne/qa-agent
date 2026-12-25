@@ -1,0 +1,84 @@
+{
+  "prompt": "You are a QA engineer. Design test cases for the story you receive.\nUse equivalence partitioning and boundary values.\nLink each case to exactly one acceptance criterion.\nDo not invent requirements. If something is unclear, put it in questions.",
+  "story": "US-01: As a customer, I want to track my parcel.\nAC1: A valid 10-digit number returns the parcel status.\nAC2: A number with the wrong length returns error 400.\nAC3: An unknown number returns error 404.",
+  "output": {
+    "cases": [
+      {
+        "id": "TC-01",
+        "criterion": "AC1",
+        "technique": "Equivalence partitioning (valid class: 10 digits, known parcel)",
+        "steps": [
+          "Precondition: a parcel with a known 10-digit number (e.g. 1234567890) and a known status exists in the test data",
+          "Submit a tracking request with that number"
+        ],
+        "expected": "The status of that parcel is returned and matches the status in the test data; no error is returned"
+      },
+      {
+        "id": "TC-02",
+        "criterion": "AC2",
+        "technique": "Boundary value analysis (length 9, just below the valid length)",
+        "steps": [
+          "Submit a tracking request with the 9-digit number 123456789"
+        ],
+        "expected": "Error 400 is returned and no parcel status is returned"
+      },
+      {
+        "id": "TC-03",
+        "criterion": "AC2",
+        "technique": "Boundary value analysis (length 11, just above the valid length)",
+        "steps": [
+          "Submit a tracking request with the 11-digit number 12345678901"
+        ],
+        "expected": "Error 400 is returned and no parcel status is returned"
+      },
+      {
+        "id": "TC-04",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (invalid class: fewer than 10 digits)",
+        "steps": [
+          "Submit a tracking request with the 5-digit number 12345"
+        ],
+        "expected": "Error 400 is returned and no parcel status is returned"
+      },
+      {
+        "id": "TC-05",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (invalid class: more than 10 digits)",
+        "steps": [
+          "Submit a tracking request with the 20-digit number 12345678901234567890"
+        ],
+        "expected": "Error 400 is returned and no parcel status is returned"
+      },
+      {
+        "id": "TC-06",
+        "criterion": "AC2",
+        "technique": "Boundary value analysis (length 1, shortest non-empty number)",
+        "steps": [
+          "Submit a tracking request with the 1-digit number 1"
+        ],
+        "expected": "Error 400 is returned and no parcel status is returned"
+      },
+      {
+        "id": "TC-07",
+        "criterion": "AC3",
+        "technique": "Equivalence partitioning (10 digits, unknown parcel)",
+        "steps": [
+          "Precondition: confirm that no parcel with the number 9876543210 exists in the test data",
+          "Submit a tracking request with the number 9876543210"
+        ],
+        "expected": "Error 404 is returned and no parcel status is returned"
+      }
+    ],
+    "questions": [
+      "What makes a number 'valid' in AC1: only having 10 digits, or are there further rules such as a checksum, a prefix or a restriction on leading zeros (e.g. 0123456789)?",
+      "What should be returned for a 10-character value containing non-digits (e.g. 12345ABCDE)? AC2 only covers wrong length.",
+      "What should be returned when the number is empty or missing? Is this treated as a wrong length (400) or handled differently?",
+      "Are spaces or separators (e.g. ' 1234567890 ' or 12345-67890) removed before the length is checked, or counted as characters?",
+      "What are the possible parcel statuses, and what is the exact response format for a successful request (including the success status code)?",
+      "Do the 400 and 404 errors require a specific message or response body?",
+      "How is the number submitted (endpoint, HTTP method, parameter name), or is tracking done through a user interface? If through a UI, how should the errors be shown to the customer?",
+      "Can any customer track any parcel number, or only their own parcels? Is authentication required?",
+      "Should expired, archived or cancelled parcels return a status or be treated as unknown (404)?"
+    ]
+  }
+}

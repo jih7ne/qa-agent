@@ -1,0 +1,227 @@
+{
+  "prompt": "You are a QA engineer. Design test cases for the story you receive.\nUse equivalence partitioning and boundary values.\nLink each case to exactly one acceptance criterion.\nDo not invent requirements. If something is unclear, put it in questions.",
+  "story": "US-01: As a customer, I want to track my parcel.\nAC1: A number of exactly 10 digits that exists returns 200 and the parcel status.\nAC2: Anything that is not exactly 10 digits returns error 400.\nAC3: A 10-digit number that does not exist returns error 404.\n\nRules:\n- Leading zeros are allowed and must be kept.\n- Letters, spaces and dashes are refused with 400, never removed.\n- Statuses: registered, in_transit, delivered, cancelled.\n- A cancelled parcel is still found and returns \"cancelled\".\n\nAPI: GET /parcels/{number}\nSuccess body: {\"number\": \"1234567890\", \"status\": \"registered\"}\nErrors: only the status code is checked, not the message.\nOut of scope: login, user interface, empty number.",
+  "output": {
+    "cases": [
+      {
+        "id": "TC-01",
+        "criterion": "AC1",
+        "technique": "Equivalence partitioning (valid class: existing number, status registered) / boundary value (length = 10)",
+        "steps": [
+          "Precondition: parcel 1234567890 exists with status registered",
+          "Send GET /parcels/1234567890"
+        ],
+        "expected": "Status code 200; body is {\"number\": \"1234567890\", \"status\": \"registered\"}"
+      },
+      {
+        "id": "TC-02",
+        "criterion": "AC1",
+        "technique": "Equivalence partitioning (status in_transit)",
+        "steps": [
+          "Precondition: parcel 1234567891 exists with status in_transit",
+          "Send GET /parcels/1234567891"
+        ],
+        "expected": "Status code 200; body is {\"number\": \"1234567891\", \"status\": \"in_transit\"}"
+      },
+      {
+        "id": "TC-03",
+        "criterion": "AC1",
+        "technique": "Equivalence partitioning (status delivered)",
+        "steps": [
+          "Precondition: parcel 1234567892 exists with status delivered",
+          "Send GET /parcels/1234567892"
+        ],
+        "expected": "Status code 200; body is {\"number\": \"1234567892\", \"status\": \"delivered\"}"
+      },
+      {
+        "id": "TC-04",
+        "criterion": "AC1",
+        "technique": "Equivalence partitioning (status cancelled, still found)",
+        "steps": [
+          "Precondition: parcel 1234567893 exists with status cancelled",
+          "Send GET /parcels/1234567893"
+        ],
+        "expected": "Status code 200; body is {\"number\": \"1234567893\", \"status\": \"cancelled\"}"
+      },
+      {
+        "id": "TC-05",
+        "criterion": "AC1",
+        "technique": "Equivalence partitioning (existing number with leading zeros)",
+        "steps": [
+          "Precondition: parcel 0012345678 exists with status registered",
+          "Send GET /parcels/0012345678"
+        ],
+        "expected": "Status code 200; body is {\"number\": \"0012345678\", \"status\": \"registered\"}; number is a string with both leading zeros kept"
+      },
+      {
+        "id": "TC-06",
+        "criterion": "AC1",
+        "technique": "Boundary value (lowest 10-digit value)",
+        "steps": [
+          "Precondition: parcel 0000000000 exists in the test data with status registered",
+          "Send GET /parcels/0000000000"
+        ],
+        "expected": "Status code 200; body is {\"number\": \"0000000000\", \"status\": \"registered\"}"
+      },
+      {
+        "id": "TC-07",
+        "criterion": "AC1",
+        "technique": "Boundary value (highest 10-digit value)",
+        "steps": [
+          "Precondition: parcel 9999999999 exists in the test data with status registered",
+          "Send GET /parcels/9999999999"
+        ],
+        "expected": "Status code 200; body is {\"number\": \"9999999999\", \"status\": \"registered\"}"
+      },
+      {
+        "id": "TC-08",
+        "criterion": "AC2",
+        "technique": "Boundary value (length = 9, just below the limit)",
+        "steps": [
+          "Send GET /parcels/123456789"
+        ],
+        "expected": "Status code 400"
+      },
+      {
+        "id": "TC-09",
+        "criterion": "AC2",
+        "technique": "Boundary value (length = 11, just above the limit)",
+        "steps": [
+          "Precondition: parcel 1234567890 exists, so truncation would be detected",
+          "Send GET /parcels/12345678901"
+        ],
+        "expected": "Status code 400"
+      },
+      {
+        "id": "TC-10",
+        "criterion": "AC2",
+        "technique": "Boundary value (length = 1, shortest non-empty number)",
+        "steps": [
+          "Send GET /parcels/1"
+        ],
+        "expected": "Status code 400"
+      },
+      {
+        "id": "TC-11",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (too short, equal to an existing number without its leading zeros)",
+        "steps": [
+          "Precondition: parcel 0012345678 exists",
+          "Send GET /parcels/12345678"
+        ],
+        "expected": "Status code 400; the number is not padded with zeros to match the existing parcel"
+      },
+      {
+        "id": "TC-12",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (letter inside a 10-character value)",
+        "steps": [
+          "Send GET /parcels/12345A7890"
+        ],
+        "expected": "Status code 400"
+      },
+      {
+        "id": "TC-13",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (letter added to 10 valid digits)",
+        "steps": [
+          "Precondition: parcel 1234567890 exists",
+          "Send GET /parcels/12345A67890"
+        ],
+        "expected": "Status code 400; the letter is not removed to match the existing parcel"
+      },
+      {
+        "id": "TC-14",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (space inside a 10-character value)",
+        "steps": [
+          "Send GET /parcels/12345%207890 (%20 is an encoded space)"
+        ],
+        "expected": "Status code 400"
+      },
+      {
+        "id": "TC-15",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (space between 10 valid digits)",
+        "steps": [
+          "Precondition: parcel 1234567890 exists",
+          "Send GET /parcels/12345%2067890"
+        ],
+        "expected": "Status code 400; the space is not removed to match the existing parcel"
+      },
+      {
+        "id": "TC-16",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (leading space before 10 valid digits)",
+        "steps": [
+          "Precondition: parcel 1234567890 exists",
+          "Send GET /parcels/%201234567890"
+        ],
+        "expected": "Status code 400; the value is not trimmed"
+      },
+      {
+        "id": "TC-17",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (trailing space after 10 valid digits)",
+        "steps": [
+          "Precondition: parcel 1234567890 exists",
+          "Send GET /parcels/1234567890%20"
+        ],
+        "expected": "Status code 400; the value is not trimmed"
+      },
+      {
+        "id": "TC-18",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (dash inside a 10-character value)",
+        "steps": [
+          "Send GET /parcels/12345-7890"
+        ],
+        "expected": "Status code 400"
+      },
+      {
+        "id": "TC-19",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (dash between 10 valid digits)",
+        "steps": [
+          "Precondition: parcel 1234567890 exists",
+          "Send GET /parcels/12345-67890"
+        ],
+        "expected": "Status code 400; the dash is not removed to match the existing parcel"
+      },
+      {
+        "id": "TC-20",
+        "criterion": "AC2",
+        "technique": "Equivalence partitioning (other non-digit character)",
+        "steps": [
+          "Send GET /parcels/12345.7890"
+        ],
+        "expected": "Status code 400"
+      },
+      {
+        "id": "TC-21",
+        "criterion": "AC3",
+        "technique": "Equivalence partitioning (valid format, unknown number) / boundary value (length = 10)",
+        "steps": [
+          "Precondition: no parcel exists with number 5555555555",
+          "Send GET /parcels/5555555555"
+        ],
+        "expected": "Status code 404"
+      },
+      {
+        "id": "TC-22",
+        "criterion": "AC3",
+        "technique": "Equivalence partitioning (valid format with leading zero, unknown number)",
+        "steps": [
+          "Precondition: no parcel exists with number 0555555555",
+          "Send GET /parcels/0555555555"
+        ],
+        "expected": "Status code 404, not 400, because leading zeros are allowed"
+      }
+    ],
+    "questions": [
+      "Does \"digits\" mean only ASCII 0-9? Should other Unicode digits (for example Arabic-Indic digits) be refused with 400? No case was written for this.",
+      "Are 0000000000 and 9999999999 allowed as real parcel numbers, so they can be created as test data for TC-06 and TC-07? The story does not reserve any numbers.",
+      "How will test data be set up (parcels in each status, and numbers guaranteed not to exist)? The story describes no way to create parcels."
+    ]
+  }
+}
