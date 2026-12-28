@@ -4,11 +4,11 @@
 * Failing test cases: TC-31
 * Severity (proposed): low
 * Evidence: US-02-loop-20261225-170215.json
-* Status: to confirm by a human
+* Status: confirmed
 
 ## Steps to reproduce
 
-1. POST /parcels with body {"recipient": "\\u200b", "weight": 2.5}
+1. POST /parcels with body {"recipient": "\u200b", "weight": 2.5}
 
 ## Expected result
 
@@ -16,7 +16,7 @@ Error 400. The story says a recipient with no visible character counts as empty.
 
 ## Actual result
 
-POST /parcels with body {"recipient": "\\u200b", "weight": 2.5} answered 201 Created instead of 400. The test output does not show the response body.
+POST /parcels with body {"recipient": "\u200b", "weight": 2.5} answered 201 Created instead of 400. The test output does not show the response body.
 
 ## Impact
 

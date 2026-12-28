@@ -4,12 +4,12 @@
 - Test case: TC-05
 - Severity (proposed): medium
 - Evidence: loop-20261225-152715.json
-- Status: to confirm by a human
+- Status: confirmed
 
 ## Steps to reproduce
 
-1. Precondition: the fixed test data contains a parcel whose number starts with 0 (see questions)
-2. Send GET /parcels/{number} with that number, including its leading zero
+1. Start the app with its standard test data, where parcel 0012345678 is "registered"
+2. Send GET /parcels/0012345678
 
 ## Expected result
 
