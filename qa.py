@@ -1,6 +1,4 @@
-"""The whole flow in one command: python qa.py US-03
-
-Start again from a later step: python qa.py US-03 --from loop
+"""The whole flow in one command
 """
 import subprocess
 import sys
