@@ -4,6 +4,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 STEPS = ["designer", "approve", "loop", "reporter", "confirm"]
 
@@ -14,6 +15,15 @@ if "--from" in sys.argv:
     del sys.argv[position : position + 2]
     if first not in STEPS:
         raise SystemExit(f"--from must be one of: {', '.join(STEPS)}")
+
+# Jira is used when there is a .env file. Add --local to ignore it.
+use_jira = Path(".env").exists() and "--local" not in sys.argv
+if "--local" in sys.argv:
+    sys.argv.remove("--local")
+if use_jira and first == "designer" and len(sys.argv) > 1:
+    # before importing project.py, because it needs the story file to exist
+    if subprocess.run([sys.executable, "jira.py", "pull", *sys.argv[1:3]]).returncode != 0:
+        raise SystemExit("\nCould not read the story from Jira. To use your local file, add --local")
 
 from project import BASE_URL, FOLDER, PROJECT, STORY_ID, latest_evidence, read  # noqa: E402
 
@@ -93,6 +103,10 @@ def main():
     actions = {"designer": design, "approve": approve, "loop": loop, "reporter": report, "confirm": confirm}
     for step in STEPS[STEPS.index(first) :]:
         actions[step]()
+
+    if use_jira:
+        title("Creating the confirmed bugs in Jira")
+        subprocess.run([sys.executable, "jira.py", "bugs", STORY_ID, PROJECT])
 
     title("Updating the traceability matrix")
     subprocess.run([sys.executable, "matrix.py", PROJECT])

@@ -59,10 +59,10 @@ def read_bugs() -> list[dict]:
         link = re.search(r"Story: (\S+), (AC\d+)", text)
         status = re.search(r"Status: (.+)", text)
         title = re.search(r"^# \S+: (.+)", text, re.MULTILINE)
+        ticket = re.search(r"^[-*] Jira: (\S+)", text, re.MULTILINE)
         if link and status and title:
-            bugs.append(
-                {"story": link[1], "rule": link[2], "title": title[1], "status": status[1].strip(), "file": file.name}
-            )
+            state = status[1].strip() + (f", {ticket[1]}" if ticket else "")
+            bugs.append({"story": link[1], "rule": link[2], "title": title[1], "status": state, "file": file.name})
     return bugs
 
 
