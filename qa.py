@@ -94,6 +94,9 @@ def main():
     for step in STEPS[STEPS.index(first) :]:
         actions[step]()
 
+    title("Updating the traceability matrix")
+    subprocess.run([sys.executable, "matrix.py", PROJECT])
+
     _, last_run = latest_evidence("loop")
     title(f"{STORY_ID} is done")
     print("Tests:", last_run["final_check"].strip().splitlines()[-1])
